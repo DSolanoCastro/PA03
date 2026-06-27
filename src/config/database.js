@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 
 // URIs de conexión
 const LOCAL_MONGODB_URI = 'mongodb://127.0.0.1:27017/taskflow';
-const ATLAS_MONGODB_URI = 'mongodb+srv://dsolanoc17_db_user:TecsuP%402@cluster0.xxtj6se.mongodb.net/taskflow?appName=Cluster0';
+const ATLAS_MONGODB_URI = 'mongodb://dsolanoc17_db_user:TecsuP%402@ac-kkudalf-shard-00-00.xxtj6se.mongodb.net:27017,ac-kkudalf-shard-00-01.xxtj6se.mongodb.net:27017,ac-kkudalf-shard-00-02.xxtj6se.mongodb.net:27017/taskflow?ssl=true&replicaSet=atlas-kg495z-shard-0&authSource=admin';
 
 const connectDB = async () => {
   // 1. Si existe URI definida en variables de entorno, priorizarla
