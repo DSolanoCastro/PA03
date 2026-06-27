@@ -1,22 +1,19 @@
 // ============================================================
-// Configuración de la Base de Datos - Sequelize + SQLite
-// Patrón: Singleton para la conexión
+// Configuración de la Base de Datos — MongoDB con Mongoose
+// Conexión a MongoDB Atlas (base de datos no relacional)
 // ============================================================
-const { Sequelize } = require('sequelize');
-const path = require('path');
+const mongoose = require('mongoose');
 
-const env = process.env.NODE_ENV || 'development';
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGODB_URI, {
+      family: 4, // Forzar IPv4 para evitar problemas de DNS
+    });
+    console.log(`✅ MongoDB conectado: ${conn.connection.host}`);
+  } catch (error) {
+    console.error('❌ Error al conectar a MongoDB:', error.message);
+    process.exit(1);
+  }
+};
 
-const sequelize = new Sequelize({
-  dialect: process.env.DB_DIALECT || 'sqlite',
-  storage: env === 'test'
-    ? ':memory:'
-    : path.resolve(__dirname, '../../', process.env.DB_STORAGE || 'taskflow.sqlite'),
-  logging: env === 'development' ? console.log : false,
-  define: {
-    timestamps: true,
-    underscored: true,
-  },
-});
-
-module.exports = sequelize;
+module.exports = connectDB;

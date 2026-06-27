@@ -1,14 +1,14 @@
 // ============================================================
 // Middleware: Manejo centralizado de errores
-// Captura errores de validación del ORM y errores de negocio
+// Captura errores de validación de Mongoose y errores de negocio
 // ============================================================
 
 const errorHandler = (err, req, res, next) => {
   console.error(`[ERROR] ${err.message}`);
 
-  // Errores de validación de Sequelize
-  if (err.name === 'SequelizeValidationError') {
-    const messages = err.errors.map((e) => e.message);
+  // Errores de validación de Mongoose
+  if (err.name === 'ValidationError') {
+    const messages = Object.values(err.errors).map((e) => e.message);
     return res.status(400).json({
       success: false,
       message: 'Error de validación',
@@ -16,12 +16,19 @@ const errorHandler = (err, req, res, next) => {
     });
   }
 
-  // Errores de restricción única de Sequelize
-  if (err.name === 'SequelizeUniqueConstraintError') {
+  // Error de ID inválido en MongoDB (CastError)
+  if (err.name === 'CastError' && err.kind === 'ObjectId') {
+    return res.status(400).json({
+      success: false,
+      message: 'ID de tarea inválido',
+    });
+  }
+
+  // Errores de clave duplicada en MongoDB
+  if (err.code === 11000) {
     return res.status(409).json({
       success: false,
       message: 'Registro duplicado',
-      errors: err.errors.map((e) => e.message),
     });
   }
 

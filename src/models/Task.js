@@ -1,61 +1,48 @@
 // ============================================================
 // Modelo: Task (Tarea)
-// Define la estructura de datos de una tarea colaborativa
+// Define el esquema de datos de una tarea colaborativa
+// Base de datos: MongoDB (colección: tareas)
 // ============================================================
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
 
-const Task = sequelize.define('Task', {
-  id: {
-    type: DataTypes.INTEGER,
-    primaryKey: true,
-    autoIncrement: true,
-  },
+const taskSchema = new mongoose.Schema({
   titulo: {
-    type: DataTypes.STRING(150),
-    allowNull: false,
-    validate: {
-      notEmpty: { msg: 'El título no puede estar vacío' },
-      len: { args: [3, 150], msg: 'El título debe tener entre 3 y 150 caracteres' },
-    },
+    type: String,
+    required: [true, 'El título es obligatorio'],
+    trim: true,
+    minlength: [3, 'El título debe tener al menos 3 caracteres'],
+    maxlength: [150, 'El título no puede exceder 150 caracteres'],
   },
   descripcion: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    defaultValue: '',
+    type: String,
+    default: '',
+    trim: true,
   },
   prioridad: {
-    type: DataTypes.ENUM('alta', 'media', 'baja'),
-    allowNull: false,
-    defaultValue: 'media',
-    validate: {
-      isIn: {
-        args: [['alta', 'media', 'baja']],
-        msg: 'La prioridad debe ser: alta, media o baja',
-      },
+    type: String,
+    enum: {
+      values: ['alta', 'media', 'baja'],
+      message: 'La prioridad debe ser: alta, media o baja',
     },
+    default: 'media',
   },
   estado: {
-    type: DataTypes.ENUM('pendiente', 'en_progreso', 'completada', 'cancelada'),
-    allowNull: false,
-    defaultValue: 'pendiente',
-    validate: {
-      isIn: {
-        args: [['pendiente', 'en_progreso', 'completada', 'cancelada']],
-        msg: 'El estado debe ser: pendiente, en_progreso, completada o cancelada',
-      },
+    type: String,
+    enum: {
+      values: ['pendiente', 'en_progreso', 'completada', 'cancelada'],
+      message: 'El estado debe ser: pendiente, en_progreso, completada o cancelada',
     },
+    default: 'pendiente',
   },
   usuario_asignado: {
-    type: DataTypes.STRING(100),
-    allowNull: false,
-    validate: {
-      notEmpty: { msg: 'El usuario asignado no puede estar vacío' },
-    },
+    type: String,
+    required: [true, 'El usuario asignado es obligatorio'],
+    trim: true,
   },
 }, {
-  tableName: 'tareas',
-  timestamps: true,
+  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+  collection: 'tareas',
+  versionKey: false,
 });
 
-module.exports = Task;
+module.exports = mongoose.model('Task', taskSchema);

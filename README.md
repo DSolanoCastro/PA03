@@ -17,9 +17,9 @@ El proyecto implementa una **arquitectura en capas** (Layered Architecture), un 
 PA03/
 ├── src/
 │   ├── config/
-│   │   └── database.js          # Configuración de Sequelize + SQLite
+│   │   └── database.js          # Conexión a MongoDB Atlas con Mongoose
 │   ├── models/
-│   │   └── Task.js              # Modelo de datos (ORM)
+│   │   └── Task.js              # Esquema de datos (Mongoose Schema)
 │   ├── repositories/
 │   │   └── taskRepository.js    # Capa de acceso a datos
 │   ├── services/
@@ -49,8 +49,8 @@ PA03/
 ### Flujo de la arquitectura
 
 ```
-Cliente HTTP  →  Routes  →  Controllers  →  Services  →  Repositories  →  Base de Datos
-                 (rutas)    (HTTP req/res)   (lógica)    (acceso a datos)     (SQLite)
+Cliente HTTP  →  Routes  →  Controllers  →  Services  →  Repositories  →  MongoDB Atlas
+                 (rutas)    (HTTP req/res)   (lógica)    (acceso a datos)    (NoSQL)
 ```
 
 Cada capa tiene una responsabilidad única:
@@ -58,7 +58,7 @@ Cada capa tiene una responsabilidad única:
 - **Controllers:** Recibe las solicitudes HTTP, extrae los datos y delega al servicio.
 - **Services:** Contiene la lógica de negocio y las validaciones de dominio.
 - **Repositories:** Abstrae el acceso a la base de datos mediante el patrón Repository.
-- **Models:** Define la estructura de los datos con el ORM Sequelize.
+- **Models:** Define la estructura de los datos con esquemas de Mongoose.
 
 ---
 
@@ -68,8 +68,8 @@ Cada capa tiene una responsabilidad única:
 |---|---|---|
 | **Node.js** | v18+ | Entorno de ejecución del servidor |
 | **Express.js** | 4.21 | Framework web para la API REST |
-| **Sequelize** | 6.37 | ORM para manejo de base de datos relacional |
-| **SQLite** | 5.1 | Base de datos relacional ligera |
+| **Mongoose** | 8.x | ODM para interacción con MongoDB |
+| **MongoDB Atlas** | 7.0 | Base de datos NoSQL en la nube |
 | **Swagger/OpenAPI** | 3.0 | Documentación interactiva de la API |
 | **Jest** | 29.7 | Framework de pruebas unitarias |
 | **Supertest** | 7.0 | Pruebas de integración HTTP |
@@ -77,26 +77,41 @@ Cada capa tiene una responsabilidad única:
 
 ### Justificación de la elección tecnológica
 
-- **Node.js + Express:** Permiten desarrollar APIs REST de forma rápida y eficiente. Express es el framework más utilizado del ecosistema Node.js y ofrece un sistema de middlewares flexible.
-- **Sequelize + SQLite:** Sequelize es un ORM maduro que abstrae las consultas SQL y soporta múltiples dialectos (MySQL, PostgreSQL, SQLite). Se eligió SQLite como base de datos relacional por su simplicidad de configuración (no requiere un servidor externo), lo que facilita la portabilidad del proyecto.
-- **Jest + Supertest:** Jest es el framework de testing estándar del ecosistema JavaScript. Supertest permite realizar pruebas de integración directamente sobre los endpoints HTTP sin necesidad de levantar el servidor.
+- **Node.js + Express:** Permiten desarrollar APIs REST de forma rápida y eficiente. Express es el framework más utilizado del ecosistema Node.js y ofrece un sistema de middlewares flexible para el manejo de rutas, errores y validaciones.
+- **Mongoose + MongoDB Atlas:** MongoDB es una base de datos NoSQL orientada a documentos que almacena los datos en formato BSON (similar a JSON), lo que facilita la integración con aplicaciones JavaScript. Mongoose actúa como ODM (Object Data Modeling) y proporciona esquemas, validaciones y métodos de consulta sobre MongoDB. Se utiliza MongoDB Atlas como servicio en la nube para simplificar la administración y garantizar alta disponibilidad.
+- **Jest + Supertest:** Jest es el framework de testing estándar del ecosistema JavaScript. Supertest permite realizar pruebas de integración directamente sobre los endpoints HTTP sin necesidad de levantar el servidor manualmente.
 
 ---
 
 ## 3. Modelo de Datos
 
-### Tabla: `tareas`
+### Colección: `tareas`
 
 | Campo | Tipo | Restricciones |
 |---|---|---|
-| `id` | INTEGER | PK, Auto-increment |
-| `titulo` | VARCHAR(150) | NOT NULL, mínimo 3 caracteres |
-| `descripcion` | TEXT | Opcional |
-| `prioridad` | ENUM | `'alta'`, `'media'`, `'baja'` — default: `'media'` |
-| `estado` | ENUM | `'pendiente'`, `'en_progreso'`, `'completada'`, `'cancelada'` — default: `'pendiente'` |
-| `usuario_asignado` | VARCHAR(100) | NOT NULL |
-| `created_at` | DATETIME | Generado automáticamente |
-| `updated_at` | DATETIME | Generado automáticamente |
+| `_id` | ObjectId | Generado automáticamente por MongoDB |
+| `titulo` | String | Obligatorio, mínimo 3 caracteres, máximo 150 |
+| `descripcion` | String | Opcional, default: `''` |
+| `prioridad` | String (enum) | `'alta'`, `'media'`, `'baja'` — default: `'media'` |
+| `estado` | String (enum) | `'pendiente'`, `'en_progreso'`, `'completada'`, `'cancelada'` — default: `'pendiente'` |
+| `usuario_asignado` | String | Obligatorio |
+| `created_at` | Date | Generado automáticamente |
+| `updated_at` | Date | Generado automáticamente |
+
+### Ejemplo de documento en MongoDB
+
+```json
+{
+  "_id": "6830f1a2b5c3d4e5f6789012",
+  "titulo": "Diseñar interfaz de login",
+  "descripcion": "Crear mockups del módulo de autenticación",
+  "prioridad": "alta",
+  "estado": "pendiente",
+  "usuario_asignado": "Diego Solano",
+  "created_at": "2026-06-27T23:00:00.000Z",
+  "updated_at": "2026-06-27T23:00:00.000Z"
+}
+```
 
 ---
 
@@ -146,7 +161,7 @@ curl -X POST http://localhost:3000/api/tareas \
   "success": true,
   "message": "Tarea creada exitosamente",
   "data": {
-    "id": 1,
+    "_id": "6830f1a2b5c3d4e5f6789012",
     "titulo": "Diseñar interfaz de login",
     "descripcion": "Crear mockups del módulo de autenticación",
     "prioridad": "alta",
@@ -155,14 +170,6 @@ curl -X POST http://localhost:3000/api/tareas \
     "created_at": "2026-06-27T23:00:00.000Z",
     "updated_at": "2026-06-27T23:00:00.000Z"
   }
-}
-```
-
-**Respuesta de error (400):**
-```json
-{
-  "success": false,
-  "message": "El título es obligatorio y debe tener al menos 3 caracteres"
 }
 ```
 
@@ -176,7 +183,7 @@ La API cuenta con documentación interactiva generada con **Swagger UI** bajo el
 http://localhost:3000/api-docs
 ```
 
-Desde la interfaz de Swagger se pueden probar todos los endpoints directamente en el navegador.
+Desde la interfaz de Swagger se pueden probar todos los endpoints directamente en el navegador, enviar solicitudes con datos de ejemplo y visualizar las respuestas en tiempo real.
 
 ---
 
@@ -196,7 +203,7 @@ Validan la lógica de negocio del servicio de forma aislada, utilizando mocks de
 
 ### Pruebas de integración (17 tests)
 
-Validan el flujo completo HTTP → Controller → Service → Base de datos, utilizando una base de datos SQLite en memoria:
+Validan el flujo completo HTTP → Controller → Service → MongoDB, utilizando una base de datos de pruebas en MongoDB Atlas:
 
 - CRUD completo (POST, GET, PUT, DELETE)
 - Filtrado por estado, prioridad y usuario asignado
@@ -223,6 +230,7 @@ npm run test:integration
 ### Requisitos previos
 - Node.js v18 o superior
 - npm (incluido con Node.js)
+- Cuenta en MongoDB Atlas (o instancia local de MongoDB)
 
 ### Pasos
 
@@ -233,6 +241,10 @@ cd PA03
 
 # Instalar dependencias
 npm install
+
+# Configurar variables de entorno
+# Copiar .env.example a .env y configurar la URI de MongoDB
+cp .env.example .env
 
 # Iniciar el servidor
 npm start

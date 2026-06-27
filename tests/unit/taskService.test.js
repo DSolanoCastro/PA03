@@ -24,7 +24,7 @@ describe('TaskService - Pruebas Unitarias', () => {
         estado: 'pendiente',
         usuario_asignado: 'Diego Solano',
       };
-      const mockResult = { id: 1, ...taskData };
+      const mockResult = { _id: '507f1f77bcf86cd799439011', ...taskData };
       taskRepository.create.mockResolvedValue(mockResult);
 
       const result = await taskService.createTask(taskData);
@@ -53,7 +53,7 @@ describe('TaskService - Pruebas Unitarias', () => {
 
     test('debe asignar valores por defecto a prioridad y estado', async () => {
       const taskData = { titulo: 'Tarea simple', usuario_asignado: 'Diego' };
-      taskRepository.create.mockResolvedValue({ id: 1, ...taskData, prioridad: 'media', estado: 'pendiente' });
+      taskRepository.create.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', ...taskData, prioridad: 'media', estado: 'pendiente' });
 
       await taskService.createTask(taskData);
 
@@ -70,8 +70,8 @@ describe('TaskService - Pruebas Unitarias', () => {
   describe('getAllTasks', () => {
     test('debe retornar lista de tareas', async () => {
       const mockTasks = [
-        { id: 1, titulo: 'Tarea 1', usuario_asignado: 'Diego' },
-        { id: 2, titulo: 'Tarea 2', usuario_asignado: 'Juan' },
+        { _id: '1', titulo: 'Tarea 1', usuario_asignado: 'Diego' },
+        { _id: '2', titulo: 'Tarea 2', usuario_asignado: 'Juan' },
       ];
       taskRepository.findAll.mockResolvedValue(mockTasks);
 
@@ -94,10 +94,10 @@ describe('TaskService - Pruebas Unitarias', () => {
   // ── Obtener tarea por ID ──
   describe('getTaskById', () => {
     test('debe retornar la tarea si existe', async () => {
-      const mockTask = { id: 1, titulo: 'Tarea encontrada' };
+      const mockTask = { _id: '507f1f77bcf86cd799439011', titulo: 'Tarea encontrada' };
       taskRepository.findById.mockResolvedValue(mockTask);
 
-      const result = await taskService.getTaskById(1);
+      const result = await taskService.getTaskById('507f1f77bcf86cd799439011');
 
       expect(result).toEqual(mockTask);
     });
@@ -105,8 +105,8 @@ describe('TaskService - Pruebas Unitarias', () => {
     test('debe lanzar error 404 si la tarea no existe', async () => {
       taskRepository.findById.mockResolvedValue(null);
 
-      await expect(taskService.getTaskById(999)).rejects.toThrow(
-        'No se encontró la tarea con ID 999'
+      await expect(taskService.getTaskById('507f1f77bcf86cd799439011')).rejects.toThrow(
+        'No se encontró la tarea con ID 507f1f77bcf86cd799439011'
       );
     });
   });
@@ -114,10 +114,10 @@ describe('TaskService - Pruebas Unitarias', () => {
   // ── Actualizar tarea ──
   describe('updateTask', () => {
     test('debe actualizar una tarea existente', async () => {
-      const mockUpdated = { id: 1, titulo: 'Tarea actualizada' };
+      const mockUpdated = { _id: '507f1f77bcf86cd799439011', titulo: 'Tarea actualizada' };
       taskRepository.update.mockResolvedValue(mockUpdated);
 
-      const result = await taskService.updateTask(1, { titulo: 'Tarea actualizada' });
+      const result = await taskService.updateTask('507f1f77bcf86cd799439011', { titulo: 'Tarea actualizada' });
 
       expect(result.titulo).toBe('Tarea actualizada');
     });
@@ -126,8 +126,8 @@ describe('TaskService - Pruebas Unitarias', () => {
       taskRepository.update.mockResolvedValue(null);
 
       await expect(
-        taskService.updateTask(999, { titulo: 'No existe' })
-      ).rejects.toThrow('No se encontró la tarea con ID 999');
+        taskService.updateTask('507f1f77bcf86cd799439011', { titulo: 'No existe' })
+      ).rejects.toThrow('No se encontró la tarea con ID 507f1f77bcf86cd799439011');
     });
   });
 
@@ -136,7 +136,7 @@ describe('TaskService - Pruebas Unitarias', () => {
     test('debe eliminar una tarea existente', async () => {
       taskRepository.delete.mockResolvedValue(true);
 
-      const result = await taskService.deleteTask(1);
+      const result = await taskService.deleteTask('507f1f77bcf86cd799439011');
 
       expect(result).toBe(true);
     });
@@ -144,8 +144,8 @@ describe('TaskService - Pruebas Unitarias', () => {
     test('debe lanzar error 404 si la tarea no existe', async () => {
       taskRepository.delete.mockResolvedValue(false);
 
-      await expect(taskService.deleteTask(999)).rejects.toThrow(
-        'No se encontró la tarea con ID 999'
+      await expect(taskService.deleteTask('507f1f77bcf86cd799439011')).rejects.toThrow(
+        'No se encontró la tarea con ID 507f1f77bcf86cd799439011'
       );
     });
   });

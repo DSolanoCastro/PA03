@@ -1,21 +1,33 @@
 // ============================================================
 // Pruebas de Integración — Endpoints de la API
-// Validan el flujo completo: HTTP → Controller → Service → DB
-// Usan base de datos SQLite en memoria para aislamiento
+// Validan el flujo completo: HTTP → Controller → Service → MongoDB
+// Usan MongoDB Memory Server para aislamiento total
 // ============================================================
 const request = require('supertest');
+const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../../src/app');
-const sequelize = require('../../src/config/database');
+const Task = require('../../src/models/Task');
 
-// Configurar BD en memoria antes de cada suite de tests
+let mongoServer;
+
+// Levantar MongoDB en memoria antes de las pruebas
 beforeAll(async () => {
-  process.env.NODE_ENV = 'test';
-  await sequelize.sync({ force: true });
+  mongoServer = await MongoMemoryServer.create();
+  const uri = mongoServer.getUri();
+  await mongoose.connect(uri);
+}, 30000);
+
+// Limpiar colección antes de cada suite
+beforeEach(async () => {
+  await Task.deleteMany({});
 });
 
+// Desconectar y detener el servidor en memoria
 afterAll(async () => {
-  await sequelize.close();
-});
+  await mongoose.connection.close();
+  await mongoServer.stop();
+}, 15000);
 
 describe('API de Tareas - Pruebas de Integración', () => {
 
@@ -36,9 +48,9 @@ describe('API de Tareas - Pruebas de Integración', () => {
 
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
-      expect(res.body.data).toHaveProperty('id');
+      expect(res.body.data).toHaveProperty('_id');
       expect(res.body.data.titulo).toBe('Diseñar interfaz de login');
-      tareaId = res.body.data.id;
+      tareaId = res.body.data._id;
     });
 
     test('debe crear una segunda tarea para pruebas de filtrado', async () => {
@@ -81,12 +93,19 @@ describe('API de Tareas - Pruebas de Integración', () => {
 
   // ── GET /api/tareas ──
   describe('GET /api/tareas', () => {
+    beforeEach(async () => {
+      await Task.create([
+        { titulo: 'Tarea A', prioridad: 'alta', estado: 'pendiente', usuario_asignado: 'Diego Solano' },
+        { titulo: 'Tarea B', prioridad: 'media', estado: 'en_progreso', usuario_asignado: 'Juan Pérez' },
+      ]);
+    });
+
     test('debe listar todas las tareas', async () => {
       const res = await request(app).get('/api/tareas');
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.count).toBeGreaterThanOrEqual(2);
+      expect(res.body.count).toBe(2);
       expect(Array.isArray(res.body.data)).toBe(true);
     });
 
@@ -112,22 +131,27 @@ describe('API de Tareas - Pruebas de Integración', () => {
       const res = await request(app).get('/api/tareas?usuario_asignado=Diego');
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.length).toBeGreaterThanOrEqual(1);
+      expect(res.body.data.length).toBe(1);
     });
   });
 
   // ── GET /api/tareas/:id ──
   describe('GET /api/tareas/:id', () => {
     test('debe obtener una tarea por ID', async () => {
-      const res = await request(app).get(`/api/tareas/${tareaId}`);
+      const task = await Task.create({
+        titulo: 'Tarea para buscar',
+        usuario_asignado: 'Diego',
+      });
+
+      const res = await request(app).get(`/api/tareas/${task._id}`);
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.id).toBe(tareaId);
-      expect(res.body.data.titulo).toBe('Diseñar interfaz de login');
+      expect(res.body.data.titulo).toBe('Tarea para buscar');
     });
 
     test('debe retornar 404 si la tarea no existe', async () => {
-      const res = await request(app).get('/api/tareas/9999');
+      const fakeId = new mongoose.Types.ObjectId();
+      const res = await request(app).get(`/api/tareas/${fakeId}`);
 
       expect(res.statusCode).toBe(404);
       expect(res.body.success).toBe(false);
@@ -137,22 +161,28 @@ describe('API de Tareas - Pruebas de Integración', () => {
   // ── PUT /api/tareas/:id ──
   describe('PUT /api/tareas/:id', () => {
     test('debe actualizar una tarea existente', async () => {
+      const task = await Task.create({
+        titulo: 'Tarea original',
+        usuario_asignado: 'Diego',
+      });
+
       const res = await request(app)
-        .put(`/api/tareas/${tareaId}`)
+        .put(`/api/tareas/${task._id}`)
         .send({
-          titulo: 'Diseñar interfaz de login (v2)',
+          titulo: 'Tarea actualizada',
           estado: 'en_progreso',
         });
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.titulo).toBe('Diseñar interfaz de login (v2)');
+      expect(res.body.data.titulo).toBe('Tarea actualizada');
       expect(res.body.data.estado).toBe('en_progreso');
     });
 
     test('debe retornar 404 si la tarea no existe', async () => {
+      const fakeId = new mongoose.Types.ObjectId();
       const res = await request(app)
-        .put('/api/tareas/9999')
+        .put(`/api/tareas/${fakeId}`)
         .send({ titulo: 'No existe' });
 
       expect(res.statusCode).toBe(404);
@@ -162,7 +192,12 @@ describe('API de Tareas - Pruebas de Integración', () => {
   // ── DELETE /api/tareas/:id ──
   describe('DELETE /api/tareas/:id', () => {
     test('debe eliminar una tarea existente', async () => {
-      const res = await request(app).delete(`/api/tareas/${tareaId}`);
+      const task = await Task.create({
+        titulo: 'Tarea a eliminar',
+        usuario_asignado: 'Diego',
+      });
+
+      const res = await request(app).delete(`/api/tareas/${task._id}`);
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
@@ -170,7 +205,8 @@ describe('API de Tareas - Pruebas de Integración', () => {
     });
 
     test('debe retornar 404 si la tarea ya fue eliminada', async () => {
-      const res = await request(app).delete(`/api/tareas/${tareaId}`);
+      const fakeId = new mongoose.Types.ObjectId();
+      const res = await request(app).delete(`/api/tareas/${fakeId}`);
 
       expect(res.statusCode).toBe(404);
     });

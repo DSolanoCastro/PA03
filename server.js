@@ -1,18 +1,17 @@
 // ============================================================
 // Server: Punto de entrada de la aplicación
-// Sincroniza la base de datos y levanta el servidor HTTP
+// Conecta a MongoDB Atlas y levanta el servidor HTTP
 // ============================================================
 require('dotenv').config();
 const app = require('./src/app');
-const sequelize = require('./src/config/database');
+const connectDB = require('./src/config/database');
 
 const PORT = process.env.PORT || 3000;
 
 async function startServer() {
   try {
-    // Sincronizar modelos con la base de datos (crear tablas si no existen)
-    await sequelize.sync({ force: false });
-    console.log('✅ Base de datos sincronizada correctamente');
+    // Conectar a MongoDB Atlas
+    await connectDB();
 
     app.listen(PORT, () => {
       console.log(`🚀 TaskFlow API corriendo en http://localhost:${PORT}`);

@@ -1,56 +1,52 @@
 // ============================================================
 // Repository: taskRepository
-// Capa de acceso a datos — interactúa directamente con el ORM
+// Capa de acceso a datos — interactúa con MongoDB via Mongoose
 // Patrón Repository para desacoplar la lógica de persistencia
 // ============================================================
-const { Op } = require('sequelize');
 const Task = require('../models/Task');
 
 class TaskRepository {
 
   // Crear una nueva tarea
   async create(taskData) {
-    return await Task.create(taskData);
+    const task = new Task(taskData);
+    return await task.save();
   }
 
   // Obtener todas las tareas con filtros opcionales
   async findAll(filters = {}) {
-    const where = {};
+    const query = {};
 
     if (filters.usuario_asignado) {
-      where.usuario_asignado = { [Op.like]: `%${filters.usuario_asignado}%` };
+      query.usuario_asignado = { $regex: filters.usuario_asignado, $options: 'i' };
     }
     if (filters.estado) {
-      where.estado = filters.estado;
+      query.estado = filters.estado;
     }
     if (filters.prioridad) {
-      where.prioridad = filters.prioridad;
+      query.prioridad = filters.prioridad;
     }
 
-    return await Task.findAll({
-      where,
-      order: [['created_at', 'DESC']],
-    });
+    return await Task.find(query).sort({ created_at: -1 });
   }
 
   // Obtener una tarea por su ID
   async findById(id) {
-    return await Task.findByPk(id);
+    return await Task.findById(id);
   }
 
   // Actualizar una tarea existente
   async update(id, taskData) {
-    const task = await Task.findByPk(id);
-    if (!task) return null;
-    return await task.update(taskData);
+    return await Task.findByIdAndUpdate(id, taskData, {
+      new: true,
+      runValidators: true,
+    });
   }
 
   // Eliminar una tarea
   async delete(id) {
-    const task = await Task.findByPk(id);
-    if (!task) return false;
-    await task.destroy();
-    return true;
+    const task = await Task.findByIdAndDelete(id);
+    return task !== null;
   }
 }
 
