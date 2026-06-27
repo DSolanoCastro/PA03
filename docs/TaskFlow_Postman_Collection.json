@@ -1,0 +1,92 @@
+{
+  "info": {
+    "name": "TaskFlow Solutions API",
+    "description": "Colección de endpoints para la API de gestión de tareas colaborativas.\n\nPA3 - Desarrollo de Aplicaciones Web\nAutor: Diego Solano Castro",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Información de la API",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/"
+      }
+    },
+    {
+      "name": "Crear Tarea",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/tareas",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Diseñar interfaz de usuario\",\n  \"descripcion\": \"Crear los mockups del módulo de reportes en Figma\",\n  \"prioridad\": \"alta\",\n  \"estado\": \"pendiente\",\n  \"usuario_asignado\": \"Diego Solano\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Listar Todas las Tareas",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tareas"
+      }
+    },
+    {
+      "name": "Filtrar por Estado",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tareas?estado=pendiente"
+      }
+    },
+    {
+      "name": "Filtrar por Prioridad",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tareas?prioridad=alta"
+      }
+    },
+    {
+      "name": "Filtrar por Usuario Asignado",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tareas?usuario_asignado=Diego"
+      }
+    },
+    {
+      "name": "Obtener Tarea por ID",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tareas/1"
+      }
+    },
+    {
+      "name": "Actualizar Tarea",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/tareas/1",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Diseñar interfaz de usuario (actualizada)\",\n  \"estado\": \"en_progreso\",\n  \"prioridad\": \"media\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Eliminar Tarea",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/tareas/1"
+      }
+    }
+  ]
+}
