@@ -1,22 +1,43 @@
 // ============================================================
 // Configuración de la Base de Datos — MongoDB con Mongoose
-// Conexión a MongoDB Atlas (base de datos no relacional)
+// Conexión a MongoDB (Local o Atlas)
 // ============================================================
 const mongoose = require('mongoose');
 
-// URI de respaldo directa de tu cluster de MongoDB Atlas para asegurar ejecución "zero-config" para el docente
-const DEFAULT_MONGODB_URI = 'mongodb+srv://dsolanoc17_db_user:TecsuP%402@cluster0.xxtj6se.mongodb.net/taskflow?appName=Cluster0';
+// URIs de conexión
+const LOCAL_MONGODB_URI = 'mongodb://127.0.0.1:27017/taskflow';
+const ATLAS_MONGODB_URI = 'mongodb+srv://dsolanoc17_db_user:TecsuP%402@cluster0.xxtj6se.mongodb.net/taskflow?appName=Cluster0';
 
 const connectDB = async () => {
+  // 1. Si existe URI definida en variables de entorno, priorizarla
+  if (process.env.MONGODB_URI) {
+    try {
+      const conn = await mongoose.connect(process.env.MONGODB_URI, { family: 4 });
+      console.log(`✅ MongoDB conectado (env): ${conn.connection.host}`);
+      return;
+    } catch (error) {
+      console.error(`❌ Error al conectar con MONGODB_URI de .env: ${error.message}`);
+    }
+  }
+
+  // 2. Si no hay .env o falló, intentar conectar al MongoDB Local del docente
   try {
-    const uri = process.env.MONGODB_URI || DEFAULT_MONGODB_URI;
-    const conn = await mongoose.connect(uri, {
-      family: 4, // Forzar IPv4 para evitar problemas de DNS
+    console.log('🔌 Intentando conectar a MongoDB local (127.0.0.1:27017)...');
+    const conn = await mongoose.connect(LOCAL_MONGODB_URI, {
+      serverSelectionTimeoutMS: 2500, // Tiempo límite de espera de 2.5 segundos
+      family: 4,
     });
-    console.log(`✅ MongoDB conectado: ${conn.connection.host}`);
+    console.log(`✅ MongoDB conectado localmente: ${conn.connection.host}`);
   } catch (error) {
-    console.error('❌ Error al conectar a MongoDB:', error.message);
-    process.exit(1);
+    // 3. Si no hay MongoDB local corriendo, usar el Atlas en la nube como respaldo
+    console.log('⚠️ MongoDB local no disponible. Conectando a MongoDB Atlas de respaldo en la nube...');
+    try {
+      const conn = await mongoose.connect(ATLAS_MONGODB_URI, { family: 4 });
+      console.log(`✅ MongoDB conectado (Atlas Respaldo): ${conn.connection.host}`);
+    } catch (atlasError) {
+      console.error('❌ Error crítico: No se pudo conectar a ninguna base de datos.', atlasError.message);
+      process.exit(1);
+    }
   }
 };
 
