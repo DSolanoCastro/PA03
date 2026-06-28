@@ -18,7 +18,7 @@ const taskController = require('../controllers/taskController');
  *         - usuario_asignado
  *       properties:
  *         id:
- *           type: integer
+ *           type: string
  *           description: ID auto-generado de la tarea
  *         titulo:
  *           type: string
@@ -114,7 +114,7 @@ router.get('/', taskController.getAll);
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la tarea
  *     responses:
  *       200:
@@ -135,7 +135,7 @@ router.get('/:id', taskController.getById);
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -161,7 +161,7 @@ router.put('/:id', taskController.update);
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Tarea eliminada exitosamente
