@@ -4,7 +4,9 @@
 // ============================================================
 
 const errorHandler = (err, req, res, next) => {
-  console.error(`[ERROR] ${err.message}`);
+  if (process.env.NODE_ENV !== 'test') {
+    console.error(`[ERROR] ${err.message}`);
+  }
 
   // Errores de validación de Mongoose
   if (err.name === 'ValidationError') {
